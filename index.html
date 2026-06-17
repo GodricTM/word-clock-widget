@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>Word Clock</title>
+<style>
+  :root { --lit: #f4e9c1; --dim: #2a2a2e; --glow: #ffd873; }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html, body { height: 100%; }
+  body {
+    font-family: "Helvetica Neue", Arial, system-ui, sans-serif;
+    background: radial-gradient(130% 130% at 50% 30%, #16161a 0%, #0c0c0e 60%, #060607 100%);
+    height: 100vh; overflow: hidden; display: grid; place-items: center;
+  }
+  #grid {
+    display: grid;
+    grid-template-columns: repeat(11, 1fr);
+    gap: 0.7vw 1.1vw;
+    padding: 4vh 4vw;
+  }
+  .c {
+    font-size: 4.4vw; font-weight: 700; text-align: center; line-height: 1;
+    color: var(--dim);
+    letter-spacing: .04em;
+    transition: color .8s ease, text-shadow .8s ease, opacity .8s ease;
+    text-transform: uppercase;
+    user-select: none;
+  }
+  .on { color: var(--lit); text-shadow: 0 0 0.7vw var(--glow), 0 0 2.2vw var(--glow); }
+</style>
+</head>
+<body>
+  <div id="grid"></div>
+<script>
+  const qs = new URLSearchParams(location.search);
+  if (qs.get("lit")) document.documentElement.style.setProperty("--lit", qs.get("lit"));
+  if (qs.get("dim")) document.documentElement.style.setProperty("--dim", qs.get("dim"));
+  if (qs.get("glow")) document.documentElement.style.setProperty("--glow", qs.get("glow"));
+  const tz = qs.get("tz") || undefined;
+
+  // Verified 11x11 matrix — every word below exists at its (row,col,len).
+  const ROWS = [
+    "ITLISCRANES",
+    "AQUARTERFGH",
+    "TWENTYFIVEX",
+    "HALFBTENMTO",
+    "PASTONETWOZ",
+    "THREEFOURXY",
+    "FIVESIXNINE",
+    "SEVENEIGHTZ",
+    "TENELEVENXY",
+    "TWELVEBCDEF",
+    "GOCLOCKHIJK",
+  ];
+  const W = {
+    IT:[0,0,2], IS:[0,3,2], QUARTER:[1,1,7], TWENTY:[2,0,6], FIVEm:[2,6,4],
+    HALF:[3,0,4], TENm:[3,5,3], TO:[3,9,2], PAST:[4,0,4], ONE:[4,4,3], TWO:[4,7,3],
+    THREE:[5,0,5], FOUR:[5,5,4], FIVEh:[6,0,4], SIX:[6,4,3], NINE:[6,7,4],
+    SEVEN:[7,0,5], EIGHT:[7,5,5], TENh:[8,0,3], ELEVEN:[8,3,6], TWELVE:[9,0,6], OCLOCK:[10,1,6],
+  };
+  // Exact W keys per hour — FIVE/TEN use the h-suffixed keys (minutes use FIVEm/TENm).
+  const HOURS = [null,"ONE","TWO","THREE","FOUR","FIVEh","SIX","SEVEN","EIGHT","NINE","TENh","ELEVEN","TWELVE"];
+
+  // Build the grid of letter cells.
+  const grid = document.getElementById("grid");
+  const cells = [];
+  ROWS.forEach((row, r) => {
+    const rowCells = [];
+    [...row].forEach((ch, c) => {
+      const d = document.createElement("div");
+      d.className = "c"; d.textContent = ch;
+      grid.appendChild(d); rowCells.push(d);
+    });
+    cells.push(rowCells);
+  });
+
+  function light(words) {
+    cells.forEach(row => row.forEach(c => c.classList.remove("on")));
+    words.forEach(w => {
+      const [r, c, len] = W[w];
+      for (let i = 0; i < len; i++) cells[r][c + i].classList.add("on");
+    });
+  }
+
+  function hourWord(h12) { return HOURS[h12 === 0 ? 12 : h12]; }
+
+  function render() {
+    const now = new Date();
+    const hp = new Intl.DateTimeFormat("en-GB",
+      { hour: "numeric", minute: "numeric", hour12: true, ...(tz ? { timeZone: tz } : {}) })
+      .formatToParts(now);
+    let h = +hp.find(x => x.type === "hour").value % 12;
+    const m = +hp.find(x => x.type === "minute").value;
+    const bucket = Math.round(m / 5) * 5;
+
+    const on = ["IT", "IS"];
+    let hour = h;                       // 0..11 (0 == 12 o'clock)
+    const add = (...w) => on.push(...w);
+
+    if (bucket === 0 || bucket === 60) { /* o'clock */ }
+    else if (bucket === 5)  add("FIVEm", "PAST");
+    else if (bucket === 10) add("TENm", "PAST");
+    else if (bucket === 15) add("QUARTER", "PAST");
+    else if (bucket === 20) add("TWENTY", "PAST");
+    else if (bucket === 25) add("TWENTY", "FIVEm", "PAST");
+    else if (bucket === 30) add("HALF", "PAST");
+    else if (bucket === 35) add("TWENTY", "FIVEm", "TO");
+    else if (bucket === 40) add("TWENTY", "TO");
+    else if (bucket === 45) add("QUARTER", "TO");
+    else if (bucket === 50) add("TENm", "TO");
+    else if (bucket === 55) add("FIVEm", "TO");
+
+    if (bucket >= 35) hour = (hour + 1) % 12;   // "to" the next hour
+    const h12 = hour === 0 ? 12 : hour;
+    add(hourWord(h12));
+    if (bucket === 0 || bucket === 60) add("OCLOCK");
+
+    light(on);
+  }
+
+  render();
+  setInterval(render, 10000);
+</script>
+</body>
+</html>

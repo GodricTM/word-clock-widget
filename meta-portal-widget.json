@@ -1,0 +1,19 @@
+{
+  "name": "Word Clock",
+  "description": "Tells the time in glowing words on an 11x11 letter grid (QlockTwo-style).",
+  "entry": "index.html",
+  "dwellSec": 30,
+  "aspect": "16:9",
+  "category": "Clock",
+  "author": "GodricTM",
+  "screenshots": ["screenshot.png"],
+  "config": [
+    { "key": "timezone", "type": "text", "label": "Time zone",
+      "help": "IANA name, e.g. Europe/Dublin. Blank = device local." },
+    { "key": "lit", "type": "text", "label": "Lit letter color (hex)", "default": "#f4e9c1" },
+    { "key": "glow", "type": "text", "label": "Glow color (hex)", "default": "#ffd873" },
+    { "key": "dim", "type": "text", "label": "Unlit letter color (hex)", "default": "#2a2a2e" }
+  ],
+  "urlParams": { "tz": "{timezone}", "lit": "{lit}", "glow": "{glow}", "dim": "{dim}" },
+  "permissions": []
+}
